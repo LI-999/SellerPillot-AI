@@ -17,7 +17,7 @@ _SENSITIVE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(Bearer\s+)[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE), r"\1[REDACTED]"),
     (
         re.compile(
-            r"((?:api_key|llm_api_key|refresh_token|client_secret|jwt_secret_key|password)\s*[=:]\s*[\"']?)([^\"'\s,;]+)",
+            r"((?:api_key|llm_api_key|access_token|refresh_token|client_secret|jwt_secret_key|password|authorization)\"?\s*[=:]\s*[\"']?)([^\"'\s,;]+)",
             re.IGNORECASE,
         ),
         r"\1[REDACTED]",
