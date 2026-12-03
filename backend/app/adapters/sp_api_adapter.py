@@ -59,7 +59,7 @@ class SpApiAmazonAdapter(BaseAmazonAdapter):
         redis_client: Any = None,
         http_client: httpx.Client | None = None,
         sandbox: bool | None = None,
-        retry_min_wait: float = 1.0,
+        retry_min_wait: float = 2.0,
         retry_max_wait: float = 16.0,
     ) -> None:
         self.seller_id = seller_id
@@ -115,8 +115,9 @@ class SpApiAmazonAdapter(BaseAmazonAdapter):
 
         if self.redis_client is not None:
             try:
-                ttl = max(60, expires_in - 60)
-                self.redis_client.setex(self._token_cache_key(), ttl, access_token)
+                ttl = expires_in - 60
+                if ttl > 0:
+                    self.redis_client.setex(self._token_cache_key(), ttl, access_token)
             except Exception as exc:
                 logger.warning("Redis LWA token write failed: %s", exc.__class__.__name__)
 
@@ -187,7 +188,9 @@ class SpApiAmazonAdapter(BaseAmazonAdapter):
                         asin=asin,
                         title=str(summary.get("itemName") or asin),
                         category=summary.get("websiteDisplayGroupName"),
-                        price=Decimal(str(summary.get("listPrice", {}).get("amount", "0.00"))),
+                        price=Decimal(
+                            str((summary.get("listPrice") or {}).get("amount", "0.00"))
+                        ),
                         status="ACTIVE",
                     )
                 )
