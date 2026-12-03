@@ -2,7 +2,7 @@
 
 面向 Amazon 跨境卖家的单店铺运营助手 MVP：同步订单、商品与 FBA 库存，提供经营分析、库存风险预警、确定性补货建议，以及带业务工具的 AI 运营助手。
 
-> 当前仓库处于分阶段开发中。后端已完成 TASK-001 ~ TASK-005 的正式验收，后端主体代码已具备 TASK-006 ~ TASK-011 的实现与单元测试；**前端尚未创建（TASK-012 起）**，因此完整的五服务一键启动暂不可用。
+> 当前版本已完成 `TASK-001` ～ `TASK-014`：后端 8 张核心表、Mock/SP-API 适配、分析与补货、LangGraph Agent 与 SSE 接口均已实现并通过测试；React 前端六个页面已联调可运行。本地 MySQL + Redis + FastAPI + Celery + Vite 全链路已实测通过；Docker Compose 五服务编排已就绪，首次启动会自动执行数据库迁移与 Mock 数据初始化。
 
 ## 核心能力
 
@@ -37,7 +37,7 @@ flowchart LR
 | Agent | LangGraph、LangChain Core、OpenAI 兼容接口 |
 | 异步任务 | Celery、Redis |
 | 数据库 | MySQL 8.0 |
-| 前端（规划中） | React 18、TypeScript、Vite、Ant Design 5、ECharts |
+| 前端 | React 18、TypeScript、Vite、Ant Design 5、ECharts、react-markdown |
 | 部署 | Docker Compose、Nginx |
 
 ## 目录结构
@@ -98,12 +98,20 @@ uvicorn app.main:app --reload --port 8000
 
 ### 3. Docker Compose
 
-`docker-compose.yml` 已编排 `mysql`、`redis`、`backend`、`celery-worker`、`frontend` 五个服务，并配置健康检查与依赖顺序。当前 `frontend/` 尚未创建，因此：
+`docker-compose.yml` 已编排 `mysql`、`redis`、`backend`、`celery-worker`、`frontend` 五个服务，并配置健康检查与依赖顺序。后端容器首次启动会自动执行 `alembic upgrade head` 与 `python -m scripts.seed_demo`，无需手动初始化数据：
 
 ```bash
-docker compose config   # 当前可通过
-docker compose up -d --build   # 需等待 TASK-012 完成前端后执行
+docker compose config
+docker compose up -d --build
 ```
+
+启动完成后访问：
+
+- 前端：<http://localhost:3000>
+- 后端 API 文档：<http://localhost:8000/docs>
+- 健康检查：<http://localhost:8000/api/v1/health>
+
+> 首次构建需要从 Docker Hub 拉取 `python:3.11-slim`、`node:20-alpine`、`nginx:1.27-alpine`，请确保网络可访问镜像仓库。
 
 ## 演示账号与 Mock 模式
 
@@ -144,6 +152,15 @@ cd backend
 
 测试使用 SQLite 内存库，覆盖数据库结构、Mock 确定性、幂等同步、分析口径、库存风险、补货算法、Agent 工具与 API/SSE 流程。
 
+```bash
+cd frontend
+npx tsc --noEmit
+npm test -- --run
+npm run build
+```
+
+前端测试覆盖 SSE 分片解析器；构建产物输出到 `frontend/dist`，由 Nginx 提供服务。
+
 ## 项目进度
 
 - [x] TASK-001 项目脚手架与 Compose 编排
@@ -151,9 +168,11 @@ cd backend
 - [x] TASK-003 JWT、Fernet、日志脱敏与店铺 API
 - [x] TASK-004 AmazonAdapter 抽象与确定性 MockProvider
 - [x] TASK-005 SP-API 适配器、LWA 缓存与指数退避重试
-- [ ] TASK-006 ~ TASK-011 后端功能（代码已存在，按任务逐项审核）
-- [ ] TASK-012 ~ TASK-014 前端页面
-- [ ] TASK-015 全链路 Docker 联调与最终 README
+- [x] TASK-006 ~ TASK-011 后端功能（分析、库存、补货、Agent 工具、SSE 接口）
+- [x] TASK-012 ~ TASK-014 前端页面（登录、总览、商品、库存、补货、AI 助手）
+- [ ] TASK-015 全链路 Docker 联调（编排与 README 已完成，五服务 `healthy` 待具备镜像拉取条件后最终验证）
+
+> AI 助手需要有效的 `LLM_API_KEY` 才能生成真实回答；未配置时接口会流式返回「AI 助手服务暂时不可用，请检查模型配置后重试」，不会编造经营数据。
 
 详细需求、计算口径与验收标准见：
 

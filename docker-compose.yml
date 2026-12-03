@@ -78,7 +78,13 @@ services:
     environment: *backend-environment
     ports:
       - "${APP_PORT:-8000}:${APP_PORT:-8000}"
-    command: ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port $${APP_PORT:-8000}"]
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head &&
+        python -m scripts.seed_demo &&
+        exec uvicorn app.main:app --host 0.0.0.0 --port $${APP_PORT:-8000}
     depends_on:
       mysql:
         condition: service_healthy
@@ -89,7 +95,7 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 15s
+      start_period: 45s
     networks:
       - sellerpilot
 
@@ -107,6 +113,14 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.tasks.celery_app inspect ping --timeout 5 | grep -q pong"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
     networks:
       - sellerpilot
 
@@ -121,6 +135,12 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - sellerpilot
 
