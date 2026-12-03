@@ -111,6 +111,19 @@ Agent 只拿到 6 个受控工具，工具内部只调用 Service 层，不写 S
 - `agent/tools.py` 只能调用 `app/services/*`，禁止直接拼接 SQL。
 - `replenishment_engine.py` 不依赖数据库，可被 API、Agent 与测试复用。
 
+## 界面预览
+
+> 以下截图来自本地 Docker 演示环境，数据为确定性 Mock 数据。
+
+<p align="center">
+  <img src="docs/screenshots/overview.jpg" alt="经营总览" width="480">
+  <img src="docs/screenshots/inventory.jpg" alt="库存管理" width="480">
+</p>
+<p align="center">
+  <img src="docs/screenshots/replenishment.jpg" alt="智能补货" width="480">
+  <img src="docs/screenshots/agent.jpg" alt="AI 运营助手" width="480">
+</p>
+
 ## 关键设计
 
 ### 1. 店铺隔离：可信上下文注入，而不是请求参数
@@ -201,6 +214,14 @@ Mock 模式的数据在接口中始终返回 `sync_mode = "mock"`，页面顶部
 - 或本地运行：Python 3.11+、Node.js 20+、MySQL 8.0、Redis 7
 - 可选：一个 OpenAI 兼容的模型服务（用于 AI 助手真实回答）
 
+### 启动检查清单
+
+1. Docker Desktop 已启动（执行 `docker info` 能看到 `Server Version`）。
+2. 项目根目录已存在 `.env`（由 `.env.example` 复制）。
+3. `JWT_SECRET_KEY` 与 `ENCRYPTION_KEY` 已替换为随机值。
+4. `docker compose up -d --build` 退出码为 0。
+5. `docker compose ps` 五个服务全部为 `healthy` 后，再打开前端地址。
+
 ### 一键启动
 
 ```bash
@@ -231,6 +252,21 @@ docker compose ps
 | 健康检查 | <http://localhost:8000/api/v1/health> |
 
 > 若本机 `3000` 被 Windows 保留端口占用，可在 `.env` 设置 `FRONTEND_PORT=8080`，再执行 `docker compose up -d frontend`，通过实际端口访问。
+
+### 常用命令
+
+| 目的 | 命令 |
+|---|---|
+| 启动或重新构建 | `docker compose up -d --build` |
+| 只启动现有镜像 | `docker compose up -d` |
+| 查看五服务状态 | `docker compose ps` |
+| 查看后端日志 | `docker compose logs -f backend` |
+| 查看 Celery 日志 | `docker compose logs -f celery-worker` |
+| 重启前端 | `docker compose restart frontend` |
+| 停止服务（保留数据） | `docker compose down` |
+| 停止并删除数据卷（谨慎） | `docker compose down -v` |
+
+> `docker compose down -v` 会删除 MySQL 数据卷，演示数据需要重新执行种子初始化。
 
 ### 本地开发
 
