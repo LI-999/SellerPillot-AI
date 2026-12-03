@@ -113,6 +113,8 @@ docker compose up -d --build
 
 > 首次构建需要从 Docker Hub 拉取 `python:3.11-slim`、`node:20-alpine`、`nginx:1.27-alpine`，请确保网络可访问镜像仓库。
 
+> 若本机 `3000` 端口被 Windows 保留（可用 `netsh interface ipv4 show excludedportrange protocol=tcp` 确认），请在 `.env` 中设置 `FRONTEND_PORT=8080`，再执行 `docker compose up -d frontend`，并通过实际端口访问。
+
 ## 演示账号与 Mock 模式
 
 | 项目 | 默认值 |
@@ -125,6 +127,21 @@ docker compose up -d --build
 | 同步模式 | `mock` |
 
 Mock 数据固定随机种子 `20261203`，包含 18 个典型 SKU、连续 60 天订单，覆盖高/中/低风险、无近期销量、库存缺失与取消订单边界。接口返回的 `sync_mode` 会明确标识 `mock`，不会伪装为真实平台数据。
+
+### 切换到 SP-API 真实模式
+
+1. 在 `.env` 中填写 `SP_API_CLIENT_ID`、`SP_API_CLIENT_SECRET`、`SP_API_REDIRECT_URI`，并按需设置 `SP_API_SANDBOX=true`。
+2. 调用 `PUT /api/v1/stores/current`，提交 `{"sync_mode": "sp_api", "refresh_token": "<LWA Refresh Token>"}`。后端会用 Fernet 加密后写入 `encrypted_refresh_token`，接口只返回 `has_sp_api_token`。
+3. 顶部模式标签会从「演示数据 (Mock)」切换为「SP-API」；SP-API 适配器已包含 LWA Token 缓存与 429 指数退避重试。
+4. 不要把真实 Refresh Token、Client Secret 写入代码或提交到 Git。
+
+### AI 助手示例提问
+
+- 最近 30 天销售额是多少？
+- 哪些 SKU 库存不足？
+- 帮我生成一份库存风险与补货报告。
+- 销量 Top 5 的商品是哪些？
+- 如果采购周期改成 20 天，哪些 SKU 需要补货？
 
 ## 主要 API
 
@@ -170,7 +187,7 @@ npm run build
 - [x] TASK-005 SP-API 适配器、LWA 缓存与指数退避重试
 - [x] TASK-006 ~ TASK-011 后端功能（分析、库存、补货、Agent 工具、SSE 接口）
 - [x] TASK-012 ~ TASK-014 前端页面（登录、总览、商品、库存、补货、AI 助手）
-- [ ] TASK-015 全链路 Docker 联调（编排与 README 已完成，五服务 `healthy` 待具备镜像拉取条件后最终验证）
+- [x] TASK-015 全链路 Docker 联调（五服务 `healthy`，容器内 `pytest` 42 项通过，Nginx 代理登录/同步/健康检查验证通过）
 
 > AI 助手需要有效的 `LLM_API_KEY` 才能生成真实回答；未配置时接口会流式返回「AI 助手服务暂时不可用，请检查模型配置后重试」，不会编造经营数据。
 
